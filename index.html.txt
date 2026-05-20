@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sweet Dessert Dashboard</title>
+
+  <!-- SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      background: #fff7f1;
+      color: #4a2c2a;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: auto;
+    }
+
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: #7b3f00;
+    }
+
+    .header p {
+      color: #8d6e63;
+    }
+
+    .dropzone {
+      background: #fff;
+      border: 2px dashed #d9a273;
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      transition: 0.3s;
+      cursor: pointer;
+      margin-bottom: 24px;
+    }
+
+    .dropzone.dragover {
+      background: #fff1e6;
+      border-color: #ff914d;
+    }
+
+    .dropzone h2 {
+      margin-bottom: 10px;
+      color: #7b3f00;
+    }
+
+    .dropzone p {
+      color: #8d6e63;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .dashboard {
+      display: none;
+      gap: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    }
+
+    .card h3 {
+      font-size: 0.95rem;
+      color: #8d6e63;
+      margin-bottom: 10px;
+    }
+
+    .card .value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #7b3f00;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .table-card {
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+
+    .table-card h2 {
+      margin-bottom: 18px;
+      color: #7b3f00;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: #fff1e6;
+      color: #7b3f00;
+      padding: 12px;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #f2e3d8;
+      font-size: 0.92rem;
+    }
+
+    tbody tr:hover {
+      background: #fffaf6;
+    }
+
+    .scroll-table {
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .badge {
+      background: #ffe0cc;
+      color: #a44a00;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .empty {
+      text-align: center;
+      color: #8d6e63;
+      padding: 40px;
+    }
+
+    @media (max-width: 900px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card .value {
+        font-size: 1.6rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+
+      .dropzone {
+        padding: 28px 18px;
+      }
+
+      .header h1 {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <div class="header">
+      <h1>🍰 Sweet Dessert Dashboard</h1>
+      <p>ลากไฟล์ Excel หรือ CSV เพื่อดูสรุปยอดขาย</p>
+    </div>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+      <h2>📂 Drag & Drop File</h2>
+      <p>รองรับ .xlsx / .xls / .csv</p>
+    </label>
+
+    <div class="dashboard" id="dashboard">
+
+      <!-- KPI -->
+      <div class="kpi-grid">
+
+        <div class="card">
+          <h3>💰 ยอดขายรวม</h3>
+          <div class="value" id="totalSales">0</div>
+        </div>
+
+        <div class="card">
+          <h3>🧾 จำนวนบิล</h3>
+          <div class="value" id="totalBills">0</div>
+        </div>
+
+        <div class="card">
+          <h3>📊 ค่าเฉลี่ยต่อบิล</h3>
+          <div class="value" id="avgBill">0</div>
+        </div>
+
+        <div class="card">
+          <h3>🔥 วันยอดขายสูงสุด</h3>
+          <div class="value" id="bestDay">-</div>
+        </div>
+
+      </div>
+
+      <!-- Content -->
+      <div class="content-grid">
+
+        <!-- Transactions -->
+        <div class="table-card">
+          <h2>📋 รายการขายล่าสุด</h2>
+
+          <div class="scroll-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>วันที่</th>
+                  <th>เมนู</th>
+                  <th>จำนวน</th>
+                  <th>ราคาต่อหน่วย</th>
+                  <th>ยอดรวม</th>
+                </tr>
+              </thead>
+              <tbody id="salesTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Top Menu -->
+        <div class="table-card">
+          <h2>🏆 Top 5 เมนูขายดี</h2>
+
+          <div class="scroll-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>เมนู</th>
+                  <th>จำนวน</th>
+                </tr>
+              </thead>
+              <tbody id="topMenuTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const dashboard = document.getElementById("dashboard");
+
+    dropzone.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+
+      const file = e.dataTransfer.files[0];
+      handleFile(file);
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      handleFile(file);
+    });
+
+    function handleFile(file) {
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = (e) => {
+        const data = new Uint8Array(e.target.result);
+
+        const workbook = XLSX.read(data, {
+          type: "array"
+        });
+
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+
+        const json = XLSX.utils.sheet_to_json(worksheet);
+
+        renderDashboard(json);
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderDashboard(data) {
+
+      dashboard.style.display = "block";
+
+      let totalSales = 0;
+      let totalBills = data.length;
+
+      const salesByDate = {};
+      const menuMap = {};
+
+      data.forEach(item => {
+
+        const date = item["วันที่"] || "-";
+        const menu = item["เมนู"] || "-";
+        const qty = Number(item["จำนวน"]) || 0;
+        const price = Number(item["ราคาต่อหน่วย"]) || 0;
+        const total = Number(item["ยอดรวม"]) || (qty * price);
+
+        totalSales += total;
+
+        // date
+        if (!salesByDate[date]) {
+          salesByDate[date] = 0;
+        }
+
+        salesByDate[date] += total;
+
+        // menu
+        if (!menuMap[menu]) {
+          menuMap[menu] = 0;
+        }
+
+        menuMap[menu] += qty;
+      });
+
+      const avgBill = totalBills > 0
+        ? totalSales / totalBills
+        : 0;
+
+      // best day
+      let bestDay = "-";
+      let bestValue = 0;
+
+      Object.entries(salesByDate).forEach(([date, value]) => {
+        if (value > bestValue) {
+          bestValue = value;
+          bestDay = date;
+        }
+      });
+
+      // KPI
+      document.getElementById("totalSales").innerText =
+        formatCurrency(totalSales);
+
+      document.getElementById("totalBills").innerText =
+        totalBills.toLocaleString();
+
+      document.getElementById("avgBill").innerText =
+        formatCurrency(avgBill);
+
+      document.getElementById("bestDay").innerText =
+        bestDay;
+
+      // Sales Table จำกัดไม่ให้ยาวเกิน
+      const salesTable = document.getElementById("salesTable");
+      salesTable.innerHTML = "";
+
+      data
+        .slice(0, 50)
+        .forEach(item => {
+
+          const tr = document.createElement("tr");
+
+          tr.innerHTML = `
+            <td>${item["วันที่"] || "-"}</td>
+            <td>${item["เมนู"] || "-"}</td>
+            <td>${item["จำนวน"] || 0}</td>
+            <td>${formatCurrency(item["ราคาต่อหน่วย"] || 0)}</td>
+            <td>
+              <span class="badge">
+                ${formatCurrency(item["ยอดรวม"] || 0)}
+              </span>
+            </td>
+          `;
+
+          salesTable.appendChild(tr);
+        });
+
+      // Top Menu
+      const topMenuTable = document.getElementById("topMenuTable");
+      topMenuTable.innerHTML = "";
+
+      const topMenus = Object.entries(menuMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      topMenus.forEach(menu => {
+
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${menu[0]}</td>
+          <td><strong>${menu[1]}</strong></td>
+        `;
+
+        topMenuTable.appendChild(tr);
+      });
+    }
+
+    function formatCurrency(num) {
+      return new Intl.NumberFormat("th-TH", {
+        style: "currency",
+        currency: "THB"
+      }).format(num);
+    }
+  </script>
+
+</body>
+</html>
